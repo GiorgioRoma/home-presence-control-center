@@ -1,0 +1,5 @@
+{
+  "name": "Home Presence Control Center",
+  "homeassistant": "2025.1.0",
+  "render_readme": true
+}

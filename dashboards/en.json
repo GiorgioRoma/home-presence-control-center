@@ -1,0 +1,98 @@
+{
+  "views": [
+    {
+      "title": "Home Presence Control Center",
+      "path": "hpcc",
+      "icon": "mdi:home-account",
+      "cards": [
+        {
+          "type": "entities",
+          "title": "Status and profiles",
+          "show_header_toggle": false,
+          "entities": [
+            "sensor.home_presence_control_center",
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "mode",
+              "name": "Mode"
+            },
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "recommended_profile",
+              "name": "Recommended profile"
+            },
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "selected_profile",
+              "name": "Selected profile"
+            },
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "execution_status",
+              "name": "Execution"
+            },
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "reason",
+              "name": "Reason"
+            },
+            {
+              "type": "attribute",
+              "entity": "sensor.home_presence_control_center",
+              "attribute": "departure_remaining_seconds",
+              "name": "Departure delay (s)"
+            }
+          ]
+        },
+        {
+          "type": "entities",
+          "title": "Manual profile",
+          "show_header_toggle": false,
+          "entities": [
+            "select.hpcc_manual_profile"
+          ]
+        },
+        {
+          "type": "markdown",
+          "title": "Residents",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'residents') or {} %}\n{% for name, value in data.items() %}\n- {{ name | e }}: **{{ value }}**\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Sources",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'sources') or {} %}\n{% for resident, sources in data.items() %}\n**{{ resident | e }}**\n{% for source, info in sources.items() %}\n- `{{ source }}`: {{ info.classification }}{% if info.positive_only %} (positive-only){% endif %}\n{% endfor %}\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Planned actions",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_preview') or [] %}\n{% for item in data %}\n- {{ item | to_json | e }}\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Blockers",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_blockers') or [] %}\n{% for item in data %}\n- {{ item | e }}\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Pending restorations",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'pending_restorations') or [] %}\n{% for item in data %}\n- {{ item | e }}\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Last actions",
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'last_applied_entities') or [] %}\n{% for item in data %}\n- {{ item | e }}\n{% else %}—{% endfor %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Control",
+          "content": "Change mode and profile in Settings → Devices & services → Home Presence Control Center → Configure → Control mode. Saving can execute real actions."
+        }
+      ]
+    }
+  ]
+}

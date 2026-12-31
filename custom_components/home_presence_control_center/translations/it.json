@@ -1,0 +1,172 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Presence Control Center",
+        "description": "Monitoraggio in sola lettura. Aggiungi i residenti da Configura dopo l'installazione.",
+        "data": {
+          "departure_delay": "Conferma assenza (secondi)",
+          "alarm": "Centrale allarme (facoltativa)",
+          "occupancy": "Sensori di occupazione interni (facoltativi)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Integrazione già configurata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configurazione presenza",
+        "menu_options": {
+          "resident": "Aggiungi residente",
+          "manage": "Gestisci residente e fonti",
+          "settings": "Impostazioni casa",
+          "profiles": "Profili dispositivi",
+          "control": "Modalità di controllo"
+        }
+      },
+      "resident": {
+        "title": "Aggiungi residente",
+        "data": {
+          "name": "Nome residente",
+          "rule": "Regola di combinazione"
+        },
+        "description": "Dopo il salvataggio, apri Gestisci residente e fonti per aggiungere le singole fonti."
+      },
+      "settings": {
+        "title": "Impostazioni abitazione",
+        "data": {
+          "departure_delay": "Conferma assenza (secondi)",
+          "alarm": "Centrale allarme (facoltativa)",
+          "occupancy": "Sensori di occupazione interni (facoltativi)"
+        }
+      },
+      "edit_resident": {
+        "title": "Modifica residente",
+        "data": {
+          "name": "Nome residente",
+          "rule": "Regola di combinazione"
+        }
+      },
+      "manage": {
+        "title": "Seleziona residente",
+        "data": {
+          "name": "Residente"
+        }
+      },
+      "resident_menu": {
+        "title": "Gestisci residente",
+        "description": "Residente selezionato: {name}",
+        "menu_options": {
+          "edit_resident": "Modifica nome e regola",
+          "add_source": "Aggiungi fonte",
+          "edit_source": "Modifica mappatura fonte",
+          "remove_source": "Rimuovi fonte",
+          "prioritize_source": "Sposta fonte in prima priorità",
+          "remove_resident": "Rimuovi residente"
+        }
+      },
+      "remove_resident": {
+        "title": "Rimuovi residente",
+        "description": "Conferma la rimozione di {name} e di tutte le sue fonti."
+      },
+      "add_source": {
+        "title": "Aggiungi fonte",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "edit_source": {
+        "title": "Modifica fonte",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "remove_source": {
+        "title": "Rimuovi fonte",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "prioritize_source": {
+        "title": "Imposta prima priorità",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "mapping": {
+        "title": "Mappatura fonte",
+        "data": {
+          "present_states": "Stati presenza (separati da virgola)",
+          "away_states": "Stati assenza (facoltativi; separati da virgola)",
+          "max_age": "Età massima del dato (secondi; 0 disabilita)"
+        },
+        "description": "Configura {entity}. Lascia vuoti gli stati assenza per una fonte di sola presenza. Usa gli stati interni esatti, non le etichette tradotte."
+      },
+      "profiles": {
+        "title": "Profili dispositivi",
+        "menu_options": {
+          "add_target": "Aggiungi dispositivo",
+          "edit_target": "Modifica dispositivo",
+          "remove_target": "Rimuovi dispositivo"
+        }
+      },
+      "add_target": {
+        "title": "Aggiungi dispositivo",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "edit_target": {
+        "title": "Modifica dispositivo",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "remove_target": {
+        "title": "Rimuovi dispositivo",
+        "data": {
+          "entity_id": "Entità"
+        }
+      },
+      "target_values": {
+        "title": "Stati dei profili",
+        "description": "Entità {entity}, stato corrente {state}. Vuoto = nessuna azione. Per ripristinare lo stato prima di uscire, lascia Casa vuoto e abilita Ripristino dinamico. La modifica disattiva il controllo.",
+        "data": {
+          "home": "Casa",
+          "away": "Fuori casa",
+          "night": "Notte",
+          "capture_home": "Acquisisci stato corrente per Casa",
+          "restore_home": "Ripristino dinamico al rientro"
+        }
+      },
+      "control": {
+        "title": "Modalità di controllo",
+        "description": "monitor: sola anteprima. automatic: applica il profilo raccomandato. manual: applica il profilo scelto, hold sospende le azioni. Conferma esplicitamente per abilitare i comandi; il salvataggio può attivarli immediatamente.",
+        "data": {
+          "control_mode": "Modalità",
+          "manual_profile": "Profilo manuale",
+          "confirm_execution": "Confermo di abilitare i comandi reali"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Fonte non valida oppure stati sovrapposti o riservati.",
+      "invalid_resident": "Inserisci un nome e una regola validi.",
+      "duplicate_resident": "Esiste già un residente con questo nome.",
+      "duplicate_source": "Questa fonte è già associata al residente.",
+      "invalid_target": "Configurazione profilo non valida.",
+      "invalid_profile": "Configurazione profilo non valida.",
+      "invalid_value": "Configurazione profilo non valida.",
+      "invalid_restore": "Il ripristino dinamico richiede Casa vuoto, senza acquisizione fissa, e almeno uno stato Fuori casa o Notte.",
+      "confirm_execution": "Conferma esplicitamente l’abilitazione delle azioni.",
+      "control_conflict": "Una fonte di presenza coincide con un dispositivo controllato. Rimuovi la sovrapposizione prima di abilitare le azioni."
+    },
+    "abort": {
+      "no_residents": "Nessun residente configurato."
+    }
+  },
+  "entity": {}
+}

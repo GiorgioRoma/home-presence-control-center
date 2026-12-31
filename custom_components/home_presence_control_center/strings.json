@@ -1,0 +1,172 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Presence Control Center",
+        "description": "Read-only presence monitoring. Add residents through Configure after setup.",
+        "data": {
+          "departure_delay": "Departure confirmation (seconds)",
+          "alarm": "Alarm panel (optional)",
+          "occupancy": "Indoor occupancy sensors (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Presence configuration",
+        "menu_options": {
+          "resident": "Add resident",
+          "manage": "Manage resident and sources",
+          "settings": "Household settings",
+          "profiles": "Device profiles",
+          "control": "Control mode"
+        }
+      },
+      "resident": {
+        "title": "Add resident",
+        "data": {
+          "name": "Resident name",
+          "rule": "Fusion rule"
+        },
+        "description": "After saving, open Manage resident and sources to add each source."
+      },
+      "settings": {
+        "title": "Household settings",
+        "data": {
+          "departure_delay": "Departure confirmation (seconds)",
+          "alarm": "Alarm panel (optional)",
+          "occupancy": "Indoor occupancy sensors (optional)"
+        }
+      },
+      "edit_resident": {
+        "title": "Edit resident",
+        "data": {
+          "name": "Resident name",
+          "rule": "Fusion rule"
+        }
+      },
+      "manage": {
+        "title": "Choose resident",
+        "data": {
+          "name": "Resident"
+        }
+      },
+      "resident_menu": {
+        "title": "Manage resident",
+        "description": "Selected resident: {name}",
+        "menu_options": {
+          "edit_resident": "Edit name and rule",
+          "add_source": "Add source",
+          "edit_source": "Edit source mapping",
+          "remove_source": "Remove source",
+          "prioritize_source": "Move source to first priority",
+          "remove_resident": "Remove resident"
+        }
+      },
+      "remove_resident": {
+        "title": "Remove resident",
+        "description": "Confirm removal of {name} and all their sources."
+      },
+      "add_source": {
+        "title": "Add source",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "edit_source": {
+        "title": "Edit source",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "remove_source": {
+        "title": "Remove source",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "prioritize_source": {
+        "title": "Set first priority",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "mapping": {
+        "title": "Source mapping",
+        "data": {
+          "present_states": "Present states (comma-separated)",
+          "away_states": "Away states (optional; comma-separated)",
+          "max_age": "Maximum report age (seconds; 0 disables)"
+        },
+        "description": "Configure {entity}. Leave away states empty for positive-only evidence. Use exact raw states, not translated labels."
+      },
+      "profiles": {
+        "title": "Device profiles",
+        "menu_options": {
+          "add_target": "Add target",
+          "edit_target": "Edit target",
+          "remove_target": "Remove target"
+        }
+      },
+      "add_target": {
+        "title": "Add target",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "edit_target": {
+        "title": "Edit target",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "remove_target": {
+        "title": "Remove target",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "target_values": {
+        "title": "Profile states",
+        "description": "Entity {entity}, current state {state}. Blank means no action. For restoration of the pre-departure state, leave Home blank and enable dynamic restoration. Editing disables control.",
+        "data": {
+          "home": "Home",
+          "away": "Away",
+          "night": "Night",
+          "capture_home": "Capture current state for Home",
+          "restore_home": "Restore pre-departure state on return"
+        }
+      },
+      "control": {
+        "title": "Control mode",
+        "description": "monitor: preview only. automatic: apply recommended profile. manual: apply selected profile, hold pauses actions. Explicit confirmation is required to enable commands; saving may execute them immediately.",
+        "data": {
+          "control_mode": "Mode",
+          "manual_profile": "Manual profile",
+          "confirm_execution": "Confirm enabling real device commands"
+        }
+      }
+    },
+    "error": {
+      "invalid_source": "Invalid source or overlapping/reserved states.",
+      "invalid_resident": "Enter a valid resident name and rule.",
+      "duplicate_resident": "A resident with this name exists.",
+      "duplicate_source": "This source already exists for the resident.",
+      "invalid_target": "Invalid profile configuration.",
+      "invalid_profile": "Invalid profile configuration.",
+      "invalid_value": "Invalid profile configuration.",
+      "invalid_restore": "Dynamic restoration requires blank Home, no fixed capture and at least one Away or Night state.",
+      "confirm_execution": "Explicit confirmation is required to enable actions.",
+      "control_conflict": "A presence source is also a controlled target. Remove the overlap before enabling actions."
+    },
+    "abort": {
+      "no_residents": "No residents configured."
+    }
+  },
+  "entity": {}
+}
