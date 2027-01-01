@@ -25,10 +25,10 @@ def build_view(entity_id, language="it", manual_entity=None):
         return start + body
     def sequence(name, preview=False):
         start = "{% set data = " + attribute(name) + " or [] %}\n"
-        # Preview schema is defined by profiles.Change; display safely as JSON.
-        body = "{% for item in data %}\n- {{ item | to_json | e }}\n{% else %}—{% endfor %}" if preview else "{% for item in data %}\n- {{ item | e }}\n{% else %}—{% endfor %}"
+        # Preview schema is defined by profiles.PlannedChange. Keep IDs and values readable on narrow displays.
+        body = "{% for item in data %}\n- {{ item.entity_id | e }}: **{{ item.current | e }} → {{ item.desired | e }}**\n{% else %}—{% endfor %}" if preview else "{% for item in data %}\n- {{ item | e }}\n{% else %}—{% endfor %}"
         return start + body
-    fields = [("mode", "Modalità", "Mode"), ("recommended_profile", "Profilo raccomandato", "Recommended profile"), ("selected_profile", "Profilo selezionato", "Selected profile"), ("execution_status", "Esecuzione", "Execution"), ("reason", "Motivo", "Reason"), ("departure_remaining_seconds", "Attesa uscita (s)", "Departure delay (s)")]
+    fields = [("mode", "Modalità", "Mode"), ("recommended_profile", "Profilo raccomandato", "Recommended profile"), ("selected_profile", "Profilo selezionato", "Selected profile"), ("execution_status", "Esecuzione", "Execution"), ("reason", "Motivo", "Reason")]
     view = {"title": "Home Presence Control Center", "path": "hpcc", "icon": "mdi:home-account", "cards": [
         {"type": "entities", "title": label("Stato e profili", "Status and profiles"), "show_header_toggle": False, "entities": [entity_id] + [{"type": "attribute", "entity": entity_id, "attribute": key, "name": label(a,b)} for key,a,b in fields]},
         markdown(label("Residenti", "Residents"), mapping("residents")),
@@ -37,7 +37,12 @@ def build_view(entity_id, language="it", manual_entity=None):
         markdown(label("Blocchi", "Blockers"), sequence("profile_blockers")),
         markdown(label("Ripristini pendenti", "Pending restorations"), sequence("pending_restorations")),
         markdown(label("Ultime azioni", "Last actions"), sequence("last_applied_entities")),
-        markdown(label("Controllo", "Control"), label("Modifica modalità e profilo da Impostazioni → Dispositivi e servizi → Home Presence Control Center → Configura → Modalità di controllo. Il salvataggio può eseguire azioni reali.", "Change mode and profile in Settings → Devices & services → Home Presence Control Center → Configure → Control mode. Saving can execute real actions.")),
+        markdown(label("Controllo", "Control"),
+                 "{% set remaining = " + attribute("departure_remaining_seconds") + " %}\n" +
+                 label("Attesa uscita: ", "Departure delay: ") +
+                 "{% if remaining is none %}—{% else %}{{ remaining }} s{% endif %}\n\n" +
+                 (label("Il selettore funziona solo in modalità manuale e può eseguire azioni reali. ", "The selector works only in manual mode and may execute real actions. ") if manual_entity else "") +
+                 label("Modifica modalità e profilo da Impostazioni → Dispositivi e servizi → Home Presence Control Center → Configura → Modalità di controllo. Il salvataggio può eseguire azioni reali.", "Change mode and profile in Settings → Devices & services → Home Presence Control Center → Configure → Control mode. Saving can execute real actions.")),
     ]}
     if manual_entity is not None:
         view["cards"].insert(1, {"type": "entities", "title": label("Profilo manuale", "Manual profile"), "show_header_toggle": False, "entities": [manual_entity]})

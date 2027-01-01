@@ -144,7 +144,11 @@ class PresenceMonitor(SensorEntity):
         elif self._attempted != self._generation:
             self._attempted = self._generation
             status = "running"
-            self._task = self.hass.async_create_task(self._execute(desired, self._generation))
+            # A no-op (or blocked) execution can finish without suspending.
+            # Defer the task so _execute cannot clear _task before assignment.
+            self._task = self.hass.async_create_task(
+                self._execute(desired, self._generation), eager_start=False
+            )
         self._attr_native_value = decision.presence.value
         self._attr_extra_state_attributes = {
             "mode": "monitor_only" if self.mode == "monitor" else self.mode,
