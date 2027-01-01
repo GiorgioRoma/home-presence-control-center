@@ -19,7 +19,7 @@ from validate_runtime import (
 )
 
 
-async def main(port):
+async def main(port, blank=False):
     with tempfile.TemporaryDirectory(prefix='hpcc-ui-') as name:
         path = Path(name)
         shutil.copytree(ROOT / 'custom_components', path / 'custom_components',
@@ -49,7 +49,7 @@ async def main(port):
             ]):
                 hass.config_entries = config_entries.ConfigEntries(hass, conf)
                 await loader.async_get_custom_components(hass)
-                assert await bootstrap.async_load_base_functionality(hass)
+                assert (await bootstrap.async_load_base_functionality(hass)) is not False
                 for domain in ('homeassistant', 'persistent_notification'):
                     assert await setup.async_setup_component(hass, domain, conf)
                 await async_process_ha_core_config(hass, conf['homeassistant'])
@@ -65,23 +65,27 @@ async def main(port):
             # Seed completion of onboarding only for this synthetic lab account.
             hass.data['onboarding'].onboarded = True
             hass.data['onboarding'].steps['done'] = ['user', 'core_config', 'analytics', 'integration']
-            flow = hass.config_entries.flow
-            result = await flow.async_init(DOMAIN, context={'source': SOURCE_USER})
-            result = await flow.async_configure(result['flow_id'], {'departure_delay': 0})
-            assert result['type'] == 'create_entry'
-            await hass.async_block_till_done()
-            entry = hass.config_entries.async_entries(DOMAIN)[0]
-            await options(hass, entry, menu('resident'), {'name': 'Lab resident', 'rule': 'any'})
-            await options(hass, entry, menu('manage'), {'name': 'Lab resident'}, menu('add_source'),
-                          {'entity_id': PRESENCE}, {'present_states': 'on', 'away_states': 'off', 'max_age': 0})
-            for target, values in (
-                (PUSH, {'home': 'off', 'away': 'on', 'night': 'on', 'restore_home': False}),
-                (SPOT, {'home': '', 'away': 'smart', 'night': 'smart', 'restore_home': True}),
-            ):
-                await options(hass, entry, menu('profiles'), menu('add_target'),
-                              {'entity_id': target}, {**values, 'capture_home': False})
-            await mode(hass, entry, 'manual', 'hold')
-            await wait_state(hass, SELECT, 'hold')
+            if blank:
+                hass.states.async_set('device_tracker.hpcc_lab_router', 'home', {'friendly_name': 'Lab router', 'source_type': 'router'})
+                hass.states.async_set('binary_sensor.hpcc_lab_motion', 'off', {'friendly_name': 'Lab motion', 'device_class': 'motion'})
+            else:
+                flow = hass.config_entries.flow
+                result = await flow.async_init(DOMAIN, context={'source': SOURCE_USER})
+                result = await flow.async_configure(result['flow_id'], {'departure_delay': 0})
+                assert result['type'] == 'create_entry'
+                await hass.async_block_till_done()
+                entry = hass.config_entries.async_entries(DOMAIN)[0]
+                await options(hass, entry, menu('resident'), {'name': 'Lab resident', 'rule': 'any'})
+                await options(hass, entry, menu('manage'), {'name': 'Lab resident'}, menu('add_source'),
+                              {'entity_id': PRESENCE}, {'present_states': 'on', 'away_states': 'off', 'max_age': 0})
+                for target, values in (
+                    (PUSH, {'home': 'off', 'away': 'on', 'night': 'on', 'restore_home': False}),
+                    (SPOT, {'home': '', 'away': 'smart', 'night': 'smart', 'restore_home': True}),
+                ):
+                    await options(hass, entry, menu('profiles'), menu('add_target'),
+                                  {'entity_id': target}, {**values, 'capture_home': False})
+                await mode(hass, entry, 'manual', 'hold')
+                await wait_state(hass, SELECT, 'hold')
             print('HPCC LAB READY', flush=True)
             await asyncio.Event().wait()
         finally:
@@ -91,5 +95,7 @@ async def main(port):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, required=True)
+    parser.add_argument('--blank', action='store_true', help='Start without preconfigured HPCC')
     logging.basicConfig(level=logging.WARNING)
-    asyncio.run(main(parser.parse_args().port))
+    args = parser.parse_args()
+    asyncio.run(main(args.port, args.blank))
