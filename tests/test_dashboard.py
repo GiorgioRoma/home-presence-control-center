@@ -27,3 +27,16 @@ class DashboardTests(unittest.TestCase):
     def test_language(self):
         self.assertEqual(build_view('sensor.example')['cards'][1]['title'], 'Residenti')
         self.assertEqual(build_view('sensor.example', 'en')['cards'][1]['title'], 'Residents')
+
+    def test_mobile_preview_and_unset_countdown(self):
+        for lang in ('it', 'en'):
+            view = build_view('sensor.example', lang, 'select.example')
+            preview = next(c['content'] for c in view['cards'] if 'profile_preview' in c.get('content', ''))
+            self.assertIn('item.entity_id', preview)
+            self.assertIn('item.current', preview)
+            self.assertIn('item.desired', preview)
+            self.assertNotIn('to_json', preview)
+            control = view['cards'][-1]['content']
+            self.assertIn('departure_remaining_seconds', control)
+            self.assertIn('remaining is none', control)
+            self.assertIn('manual', control)

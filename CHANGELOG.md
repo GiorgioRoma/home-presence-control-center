@@ -1,3 +1,16 @@
+## 0.1.0-alpha.12 (development; not released)
+
+- Clarify inactive departure countdown, planned changes and manual-control warning in both native dashboards.
+- Add reproducible real Home Assistant frontend tests at desktop and mobile widths, plus offline install/update tests using the actual HACS and Marketplace writers.
+- Beta remains blocked pending authenticated remote catalog validation and privacy clearance.
+
+## 0.1.0-alpha.11 (development; not released)
+
+- Fix eager task completion leaving the controller stuck in running after an unchanged or blocked profile.
+- Add isolated Home Assistant Core flow, execution, reload, restart, restoration and removal regression checks.
+- Add offline checks using actual HACS 2.0.5 and Home Assistant Marketplace validators.
+- Keep beta blocked pending authenticated catalog installation/update and frontend checks.
+
 ## 0.1.0-alpha.10 (development)
 
 - Document explicit beta release gates and outstanding runtime checks.

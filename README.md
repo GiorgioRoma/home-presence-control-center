@@ -1,6 +1,6 @@
 # Home Presence Control Center (HPCC)
 
-Experimental custom integration for Home Assistant. **Monitor by default**: device control is opt-in. Not yet validated against a running Home Assistant installation.
+Experimental custom integration for Home Assistant. **Monitor by default**: device control is opt-in. Validated against isolated Home Assistant Core instances; full frontend, catalog installation and production devices remain unverified.
 
 ## Purpose
 
@@ -91,10 +91,7 @@ The `dashboards/it.json` and `dashboards/en.json` examples are native Lovelace
 configurations (JSON is also valid YAML). Create a separate dashboard manually,
 open its raw configuration editor, and paste the chosen example. Replace every
 `sensor.home_presence_control_center` reference with the actual monitor entity
-ID if different. Do not overwrite an existing dashboard. The cards are read-only;
-mode/profile changes remain in the integration's confirmed Configure flow.
-No dashboard is installed automatically. Templates and layout still require
-validation on a running Home Assistant instance.
+ID if different. Do not overwrite an existing dashboard. The diagnostic cards are read-only. The optional selector can change an explicitly enabled manual profile. No dashboard is installed automatically. HPCC-12 validated the native templates and layout on an isolated HA 2026.12.4 instance.
 
 ## Dashboard controls (alpha.7)
 
@@ -104,7 +101,7 @@ options and reloads the integration; it may execute real actions. `hold` stops
 new profile actions, not a command already sent. Automatic mode and monitor mode
 cannot be enabled or overridden through this selector. Replace both example
 entity IDs with the actual IDs when importing the dashboard. Installation remains
-manual; native rendering, reload behavior and mobile layout require runtime tests.
+manual; desktop/mobile native rendering and synthetic selector transitions passed in HPCC-12.
 
 ## Installation preparation (alpha.8)
 
@@ -117,8 +114,12 @@ python scripts/generate_dashboard.py --sensor sensor.hpcc_example --manual-selec
 
 Import into a new dashboard manually. This command never contacts Home Assistant.
 Follow the [installation and runtime validation checklist](docs/validation.md)
-before enabling real device control. The minimum HA version remains provisional.
+before enabling real device control. Core runtime passed on HA 2025.1.0 and 2026.12.4; complete UI and authenticated catalog validation on the minimum version remain outstanding.
 
 ## Beta readiness
 
 See the [release gate](docs/release-gate.md) for verified and outstanding checks. Alpha.10 is not a validated beta.
+
+## Alpha.11 isolated validation
+
+See [release gate](docs/release-gate.md) for exact Python, Home Assistant and HACS versions, reproduction commands and remaining beta blockers. Alpha.11 is an unreleased development candidate.
