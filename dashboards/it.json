@@ -40,12 +40,6 @@
               "entity": "sensor.home_presence_control_center",
               "attribute": "reason",
               "name": "Motivo"
-            },
-            {
-              "type": "attribute",
-              "entity": "sensor.home_presence_control_center",
-              "attribute": "departure_remaining_seconds",
-              "name": "Attesa uscita (s)"
             }
           ]
         },
@@ -70,7 +64,7 @@
         {
           "type": "markdown",
           "title": "Azioni previste",
-          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_preview') or [] %}\n{% for item in data %}\n- {{ item | to_json | e }}\n{% else %}—{% endfor %}"
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_preview') or [] %}\n{% for item in data %}\n- {{ item.entity_id | e }}: **{{ item.current | e }} → {{ item.desired | e }}**\n{% else %}—{% endfor %}"
         },
         {
           "type": "markdown",
@@ -90,7 +84,7 @@
         {
           "type": "markdown",
           "title": "Controllo",
-          "content": "Modifica modalità e profilo da Impostazioni → Dispositivi e servizi → Home Presence Control Center → Configura → Modalità di controllo. Il salvataggio può eseguire azioni reali."
+          "content": "{% set remaining = state_attr('sensor.home_presence_control_center', 'departure_remaining_seconds') %}\nAttesa uscita: {% if remaining is none %}—{% else %}{{ remaining }} s{% endif %}\n\nIl selettore funziona solo in modalità manuale e può eseguire azioni reali. Modifica modalità e profilo da Impostazioni → Dispositivi e servizi → Home Presence Control Center → Configura → Modalità di controllo. Il salvataggio può eseguire azioni reali."
         }
       ]
     }

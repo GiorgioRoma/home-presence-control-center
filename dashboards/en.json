@@ -40,12 +40,6 @@
               "entity": "sensor.home_presence_control_center",
               "attribute": "reason",
               "name": "Reason"
-            },
-            {
-              "type": "attribute",
-              "entity": "sensor.home_presence_control_center",
-              "attribute": "departure_remaining_seconds",
-              "name": "Departure delay (s)"
             }
           ]
         },
@@ -70,7 +64,7 @@
         {
           "type": "markdown",
           "title": "Planned actions",
-          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_preview') or [] %}\n{% for item in data %}\n- {{ item | to_json | e }}\n{% else %}—{% endfor %}"
+          "content": "{% set data = state_attr('sensor.home_presence_control_center', 'profile_preview') or [] %}\n{% for item in data %}\n- {{ item.entity_id | e }}: **{{ item.current | e }} → {{ item.desired | e }}**\n{% else %}—{% endfor %}"
         },
         {
           "type": "markdown",
@@ -90,7 +84,7 @@
         {
           "type": "markdown",
           "title": "Control",
-          "content": "Change mode and profile in Settings → Devices & services → Home Presence Control Center → Configure → Control mode. Saving can execute real actions."
+          "content": "{% set remaining = state_attr('sensor.home_presence_control_center', 'departure_remaining_seconds') %}\nDeparture delay: {% if remaining is none %}—{% else %}{{ remaining }} s{% endif %}\n\nThe selector works only in manual mode and may execute real actions. Change mode and profile in Settings → Devices & services → Home Presence Control Center → Configure → Control mode. Saving can execute real actions."
         }
       ]
     }
