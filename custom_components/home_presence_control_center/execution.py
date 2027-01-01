@@ -13,12 +13,13 @@ def effective_profile(mode, recommended, manual="hold"):
     return recommended if mode in ("monitor", "automatic") else "hold"
 
 
-def control_conflicts(config):
+def control_conflicts(config, internal=()):
     sources = {s["entity_id"] for p in config.get("people", []) for s in p["sources"]}
     sources.update(config.get("occupancy", []))
     if config.get("alarm"):
         sources.add(config["alarm"])
-    return sorted(sources & {t["entity_id"] for t in config.get("targets", [])})
+    targets = {t["entity_id"] for t in config.get("targets", [])}
+    return sorted((sources & targets) | ((sources | targets) & set(internal)))
 
 
 def validate_journal(data):
@@ -114,6 +115,8 @@ class Executor:
                 if additions:
                     await self._persist({**self.originals, **additions})
             for change in changes:
+                if self.conflicts:
+                    return Result("blocked", tuple(applied), self.conflicts)
                 if not self.allowed(profile):
                     return Result("held", tuple(applied))
                 readings, options = self.read()
