@@ -1,6 +1,6 @@
 # Home Presence Control Center (HPCC)
 
-Experimental custom integration for Home Assistant. **Monitor by default**: device control is opt-in. Validated against isolated Home Assistant Core instances; full frontend, catalog installation and production devices remain unverified.
+Experimental custom integration for Home Assistant. **Monitor by default**: device control is opt-in. Validated against isolated Home Assistant Core instances, native configuration and dashboard UI, and catalog installation writers. Live catalog authentication and production devices remain unverified.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Combine existing Home Assistant entities to infer whether a household is present
 
 ## Configuration (prototype)
 
-After installation, add the integration in Settings → Devices & services. Set an optional native alarm panel, indoor occupancy entities and departure confirmation delay. In Configure:
+After installation, add the integration in Settings → Devices & services (Home Presence Control Center is classified as a Helper). Set an optional native alarm panel, indoor occupancy entities and departure confirmation delay. In Configure:
 
 1. Add residents with a unique, locally chosen name and fusion rule.
 2. Open Manage resident and sources, select a resident, then Add source.
@@ -81,7 +81,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q custom_components tests
 ```
 
-HACS repository layout, manifest and original brand icons are included. Home Assistant runtime/UI and actual HACS installation are not yet verified.
+HACS repository layout, manifest and original brand icons are included. Isolated Home Assistant runtime/UI and HACS/Marketplace installation writers have been validated; live catalog authentication and catalog UI installation remain release gates. See [HPCC-14 validation](docs/hpcc-14.md).
 
 See [Italian documentation](docs/it.md).
 
