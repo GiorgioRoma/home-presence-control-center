@@ -1,7 +1,8 @@
-"""Offline install/update through actual HACS 2.0.5 or Marketplace writers.
+"""Isolated install/update/restore through actual HACS 2.0.5 or Marketplace writers.
 
-Only remote repository metadata/archive transport is simulated. No live GitHub
-credentials, releases, catalogs or Home Assistant installations are contacted.
+Remote metadata and transport are simulated. Optionally supply authenticated
+GitHub ZIP downloads as archive bytes; verify against the corresponding Git ref.
+No credentials, live catalog APIs or domestic HA installations are contacted.
 Run in a disposable HA Python environment; --hacs-config selects legacy HACS.
 """
 import argparse
@@ -24,14 +25,31 @@ from homeassistant import loader
 REMOTE = f'custom_components/{DOMAIN}'
 
 
-def fixture(ref):
-    archive = subprocess.check_output(
-        ['git', '-C', str(ROOT), 'archive', '--format=zip', '--prefix=fixture/', ref])
+def archive_contents(archive):
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
-        metadata = json.loads(z.read('fixture/hacs.json'))
-        manifest = json.loads(z.read(f'fixture/{REMOTE}/manifest.json'))
-        files = {name.removeprefix(f'fixture/{REMOTE}/'): hashlib.sha256(z.read(name)).hexdigest()
-                 for name in z.namelist() if name.startswith(f'fixture/{REMOTE}/') and not name.endswith('/')}
+        names = [name for name in z.namelist() if not name.endswith('/')]
+        prefixes = {name.split('/', 1)[0] for name in names}
+        if len(prefixes) != 1 or any('/' not in name for name in names):
+            raise ValueError('Expected one repository archive root')
+        prefix = prefixes.pop() + '/'
+        paths = {name.removeprefix(prefix): z.read(name) for name in names}
+        if len(paths) != len(names):
+            raise ValueError('Duplicate archive members')
+    return paths
+
+
+def fixture(ref, archive_path=None):
+    original = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'archive', '--format=zip', '--prefix=fixture/', ref])
+    expected = archive_contents(original)
+    archive = archive_path.read_bytes() if archive_path else original
+    paths = archive_contents(archive)
+    if paths != expected:
+        raise ValueError(f'Archive does not match Git reference {ref}')
+    metadata = json.loads(paths['hacs.json'])
+    manifest = json.loads(paths[f'{REMOTE}/manifest.json'])
+    files = {name.removeprefix(f'{REMOTE}/'): hashlib.sha256(content).hexdigest()
+             for name, content in paths.items() if name.startswith(f'{REMOTE}/')}
     return archive, metadata, manifest, files
 
 
@@ -97,7 +115,7 @@ async def check(args, folder):
         manager.async_download_file = download
         repo.update_repository = update
         for ref in args.refs:
-            data = fixture(ref)
+            data = fixture(ref, args.archives.get(ref))
             version = data[2]['version']
             await install(version)
             assert repo.data.installed and repo.data.installed_version == version
@@ -105,13 +123,36 @@ async def check(args, folder):
             found = await loader.async_get_custom_components(hass)
             assert DOMAIN in found and found[DOMAIN].manifest['version'] == version
             print(f'PASS {version}: {len(data[3])} component files, SHA-256, loader discovery', flush=True)
-        if not args.hacs_config:
+        if args.hacs_config:
+            # Exercise the actual HACS fallback writer and rollback path: the ZIP
+            # and one fallback file fail to download. No live network is used.
+            from custom_components.hacs.exceptions import HacsException
+            from custom_components.hacs.repositories.base import FileInformation
+            before = installed(target)
+            previous_version = repo.data.installed_version
+            async def missing(*_, **__):
+                return None
+            manager.async_download_file = missing
+            with patch.object(repo, 'gather_files_to_download',
+                              return_value=[FileInformation(
+                                  'https://example.invalid/fixture/hpcc/manifest.json',
+                                  f'{REMOTE}/manifest.json', 'manifest.json')]):
+                try:
+                    await install(data[2]['version'])
+                except HacsException:
+                    assert repo.validate.errors, 'Expected fallback download error'
+                    assert installed(target) == before
+                    assert repo.data.installed_version == previous_version
+                    print('PASS HACS failed archive/file download rollback, every previous byte restored', flush=True)
+                else:
+                    raise AssertionError('Failed download accepted')
+        else:
             before = installed(target)
             with zipfile.ZipFile(io.BytesIO(data[0])) as original:
                 output = io.BytesIO()
                 with zipfile.ZipFile(output, 'w') as malformed:
                     for member in original.infolist():
-                        malformed.writestr(member, b'{}' if member.filename == f'fixture/{REMOTE}/manifest.json' else original.read(member))
+                        malformed.writestr(member, b'{}' if member.filename.endswith(f'/{REMOTE}/manifest.json') else original.read(member))
             data = (output.getvalue(), *data[1:])
             from homeassistant.components.marketplace.exceptions import MarketplaceError
             try:
@@ -128,8 +169,15 @@ async def check(args, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hacs-config', type=Path)
+    parser.add_argument('--archive', action='append', default=[], metavar='REF=ZIP')
     parser.add_argument('refs', nargs='+')
     args = parser.parse_args()
+    args.archives = {}
+    for value in args.archive:
+        ref, sep, path = value.partition('=')
+        if not sep or ref not in args.refs or ref in args.archives:
+            parser.error('Each --archive needs a unique listed REF=ZIP')
+        args.archives[ref] = Path(path)
     with tempfile.TemporaryDirectory(prefix='hpcc-installer-') as name:
         # Legacy HACS uses a fixed backup folder under tempfile.gettempdir().
         # Confine even this path to our disposable test directory.
