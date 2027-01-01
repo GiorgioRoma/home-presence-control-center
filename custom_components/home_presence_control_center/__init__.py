@@ -2,6 +2,12 @@
 DOMAIN = "home_presence_control_center"
 
 
+def internal_entities(hass, entry_id):
+    """Identify HPCC outputs by registry ownership, including renamed entities."""
+    from homeassistant.helpers import entity_registry as er
+    return {entry.entity_id for entry in er.async_entries_for_config_entry(er.async_get(hass), entry_id)}
+
+
 async def async_setup_entry(hass, entry):
     """Load the monitor and opt-in profile controller."""
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "select"])

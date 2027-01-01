@@ -165,6 +165,49 @@ async def check_runtime(config_dir):
         await service(hass, SELECT, 'select_option', option='home')
         await wait_state(hass, SENSOR, 'applied', 'execution_status')
         print('PASS unavailable target blocks all writes and recovers on explicit transition', flush=True)
+        # Router and motion are synthetic state publishers, not GPS trackers.
+        router, motion, alarm = 'device_tracker.lab_router', 'binary_sensor.lab_motion', 'alarm_control_panel.lab_alarm'
+        hass.states.async_set(router, 'home')
+        hass.states.async_set(motion, 'off')
+        hass.states.async_set(alarm, 'disarmed')
+        source = lambda entity, present, away: {'entity_id': entity, 'present': present,
+                                                 'away': away, 'max_age': None}
+        people = [{'name': 'Lab resident', 'rule': 'any', 'sources': [
+            source(router, ['home'], ['not_home']), source(motion, ['on'], [])]}]
+        hass.config_entries.async_update_entry(entry, options={**entry.options, 'people': people,
+                                                               'alarm': alarm})
+        await hass.async_block_till_done()
+        await mode(hass, entry, 'automatic')
+        await wait_state(hass, SENSOR, 'present')
+        hass.states.async_set(router, 'not_home')
+        await wait_state(hass, SENSOR, 'away')
+        await wait_state(hass, PUSH, 'on')
+        hass.states.async_set(motion, 'on')
+        await wait_state(hass, SENSOR, 'present')
+        await wait_state(hass, PUSH, 'off')
+        hass.states.async_set(router, 'unavailable')
+        hass.states.async_set(motion, 'off')
+        await wait_state(hass, SENSOR, 'uncertain')
+        await wait_state(hass, SENSOR, 'hold', 'selected_profile')
+        hass.states.async_set(router, 'home')
+        hass.states.async_set(alarm, 'armed_night')
+        await wait_state(hass, SENSOR, 'night', 'selected_profile')
+        await wait_state(hass, SPOT, 'smart')
+        hass.states.async_set(alarm, 'armed_away')
+        await wait_state(hass, SENSOR, 'hold', 'selected_profile')
+        hass.states.async_set(alarm, 'disarmed')
+        await wait_state(hass, SPOT, 'always')
+        await wait_state(hass, PUSH, 'off')
+        print('PASS router + positive-only motion, unavailable hold, night/alarm conflict and restoration', flush=True)
+        people[0]['sources'].append(source(SENSOR, ['present'], ['away']))
+        hass.config_entries.async_update_entry(entry, options={**entry.options, 'people': people,
+                                       'control_mode': 'manual', 'manual_profile': 'away'})
+        await hass.async_block_till_done()
+        await wait_state(hass, SENSOR, 'blocked', 'execution_status')
+        assert SENSOR in hass.states.get(SENSOR).attributes['profile_blockers']
+        await wait_state(hass, PUSH, 'off')
+        await wait_state(hass, SPOT, 'always')
+        print('PASS persisted self-reference blocks all control writes', flush=True)
         await mode(hass, entry, 'monitor')
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

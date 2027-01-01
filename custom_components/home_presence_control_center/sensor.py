@@ -11,7 +11,7 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import DOMAIN
+from . import DOMAIN, internal_entities
 from .execution import (Executor, Result, control_conflicts, effective_profile, prepare,
                         service_command, validate_journal)
 from .presence import DepartureDelay, Reading, Source, classify, evaluate_details, household, recommend
@@ -59,6 +59,7 @@ class PresenceMonitor(SensorEntity):
         entities.update(t["entity_id"] for t in self.targets)
         if self.config.get("alarm"):
             entities.add(self.config["alarm"])
+        entities -= internal_entities(self.hass, self.entry_id) | {self.entity_id}
         if entities:
             self.async_on_remove(async_track_state_change_event(self.hass, list(entities), self._update))
         self.async_on_remove(async_track_time_interval(self.hass, self._update, timedelta(seconds=15)))
@@ -102,8 +103,13 @@ class PresenceMonitor(SensorEntity):
         if self._stopping:
             return
         now = dt_util.utcnow()
+        internal = internal_entities(self.hass, self.entry_id) | {self.entity_id}
+        self.conflicts = control_conflicts(self.config, internal)
+        self.executor.conflicts = tuple(self.conflicts)
 
         def read(entity):
+            if entity in internal:
+                return None
             state = self.hass.states.get(entity)
             if state is None:
                 return None

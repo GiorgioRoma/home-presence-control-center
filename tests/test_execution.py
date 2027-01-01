@@ -241,6 +241,13 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(control_conflicts({"people": [{"sources": [{"entity_id": "switch.push"}]}],
                                             "targets": [{"entity_id": "switch.push"}]}), ["switch.push"])
 
+    def test_internal_entity_conflicts(self):
+        config = {"people": [{"sources": [{"entity_id": "sensor.renamed_hpcc"}]}],
+                  "targets": [{"entity_id": "select.renamed_hpcc"}]}
+        self.assertEqual(control_conflicts(config, {"sensor.renamed_hpcc", "select.renamed_hpcc"}),
+                         ["select.renamed_hpcc", "sensor.renamed_hpcc"])
+        self.assertEqual(control_conflicts(config), [])
+
     def test_preview_dynamic_home(self):
         f = FakeDevices()
         f.states["select.spot"] = "smart"

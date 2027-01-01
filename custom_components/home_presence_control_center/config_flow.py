@@ -2,14 +2,15 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
-from . import DOMAIN
+from . import DOMAIN, internal_entities
 from .execution import MODES, control_conflicts
 from .profiles import DOMAINS as TARGET_DOMAINS, PROFILES, save_target, remove_target
 from .config_model import DOMAINS, RULES, defaults, make_source, save_resident, save_source, remove_source
 
 
-def _entity(domains, multiple=False):
-    return selector.EntitySelector(selector.EntitySelectorConfig(domain=list(domains), multiple=multiple))
+def _entity(domains, multiple=False, excluded=()):
+    return selector.EntitySelector(selector.EntitySelectorConfig(
+        domain=list(domains), multiple=multiple, exclude_entities=sorted(excluded)))
 
 
 def _settings(data):
@@ -42,6 +43,10 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
     @property
     def current(self):
         return {**self.config_entry.data, **self.config_entry.options}
+
+    @property
+    def internal(self):
+        return internal_entities(self.hass, self.config_entry.entry_id)
 
     @property
     def people(self):
@@ -105,12 +110,15 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
         errors = {}
         if user_input is not None:
             self.source_entity = user_input["entity_id"]
-            if not any(s["entity_id"] == self.source_entity for s in self.person["sources"]):
+            if self.source_entity in self.internal:
+                errors["base"] = "invalid_source"
+            elif not any(s["entity_id"] == self.source_entity for s in self.person["sources"]):
                 self.original_source = None
                 return await self.async_step_mapping()
-            errors["base"] = "duplicate_source"
+            else:
+                errors["base"] = "duplicate_source"
         return self.async_show_form(step_id="add_source", data_schema=vol.Schema({
-            vol.Required("entity_id"): _entity(DOMAINS)}), errors=errors)
+            vol.Required("entity_id"): _entity(DOMAINS, excluded=self.internal)}), errors=errors)
 
     def _source_selector(self, step):
         return self.async_show_form(step_id=step, data_schema=vol.Schema({
@@ -127,6 +135,8 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
         errors = {}
         if user_input is not None:
             try:
+                if self.source_entity in self.internal:
+                    raise ValueError("invalid_source")
                 source = make_source(self.source_entity, user_input["present_states"],
                                      user_input.get("away_states", ""), user_input["max_age"])
                 return self._save(save_source(self.people, self.person["name"], source,
@@ -168,11 +178,14 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_menu(step_id="profiles", menu_options=options)
 
     async def async_step_add_target(self, user_input=None):
+        errors = {}
         if user_input is not None:
             self.target_entity = user_input["entity_id"]
-            return await self.async_step_target_values()
+            if self.target_entity not in self.internal:
+                return await self.async_step_target_values()
+            errors["base"] = "invalid_target"
         return self.async_show_form(step_id="add_target", data_schema=vol.Schema({
-            vol.Required("entity_id"): _entity(TARGET_DOMAINS)}))
+            vol.Required("entity_id"): _entity(TARGET_DOMAINS, excluded=self.internal)}), errors=errors)
 
     def _target_selector(self, step):
         return self.async_show_form(step_id=step, data_schema=vol.Schema({
@@ -198,7 +211,9 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
                    else list(state.attributes.get("options", [])) if state else [])
         if user_input is not None:
             values = {k: v for k, v in user_input.items() if k in PROFILES and v}
-            if user_input.get("capture_home") and user_input.get("restore_home"):
+            if self.target_entity in self.internal:
+                errors["base"] = "invalid_target"
+            elif user_input.get("capture_home") and user_input.get("restore_home"):
                 errors["base"] = "invalid_restore"
             elif user_input.get("capture_home"):
                 if state is None or state.state not in options:
@@ -227,7 +242,7 @@ class HPCCOptionsFlow(config_entries.OptionsFlow):
             mode = user_input["control_mode"]
             if mode != "monitor" and not user_input["confirm_execution"]:
                 errors["base"] = "confirm_execution"
-            elif mode != "monitor" and control_conflicts(self.current):
+            elif mode != "monitor" and control_conflicts(self.current, self.internal):
                 errors["base"] = "control_conflict"
             else:
                 return self.async_create_entry(title="", data={
